@@ -10,19 +10,19 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 // the words the script writes, in the language of the page
 const words = {
     en: {
-        copy: 'copy', copied: 'copied', selected: 'selected', copyLabel: 'Copy the command',
+        copy: 'copy', copied: 'copied', selected: 'selected', copyLabel: 'Copy the command', promptLabel: 'Copy the line',
         soundOn: 'Sound on', soundOff: 'Sound off', listen: 'Listen', stop: 'Stop', play: 'Play', pause: 'Pause',
         live: 'live · ', chars: 'chars', paused: 'paused',
         anemone: 'Anemone and its mound', fans: 'Red sea fans', stones: 'Stones', grass: 'Sea grass', clam: 'Clam', kelp: 'Kelp',
     },
     pl: {
-        copy: 'kopiuj', copied: 'skopiowano', selected: 'zaznaczono', copyLabel: 'Skopiuj polecenie',
+        copy: 'kopiuj', copied: 'skopiowano', selected: 'zaznaczono', copyLabel: 'Skopiuj polecenie', promptLabel: 'Skopiuj linijkę',
         soundOn: 'Dźwięk wł.', soundOff: 'Dźwięk wył.', listen: 'Posłuchaj', stop: 'Zatrzymaj', play: 'Wznów', pause: 'Pauza',
         live: 'na żywo · ', chars: 'znaki', paused: 'pauza',
         anemone: 'Ukwiał i jego kopiec', fans: 'Czerwone gorgonie', stones: 'Kamienie', grass: 'Trawa morska', clam: 'Przydacznia', kelp: 'Kelp',
     },
     zh: {
-        copy: '复制', copied: '已复制', selected: '已选中', copyLabel: '复制命令',
+        copy: '复制', copied: '已复制', selected: '已选中', copyLabel: '复制命令', promptLabel: '复制这一行',
         soundOn: '声音开', soundOff: '声音关', listen: '听一听', stop: '停止', play: '继续', pause: '暂停',
         live: '实时 · ', chars: '字符', paused: '已暂停',
         anemone: '海葵和它的礁石', fans: '红色海扇', stones: '石头', grass: '海草', clam: '砗磲', kelp: '海藻',
@@ -105,6 +105,37 @@ for (const block of $$('.code')) {
         setTimeout(() => { button.textContent = words.copy; button.classList.remove('done'); }, 1600);
     });
     block.append(button);
+}
+
+// the line that adds an animal, with the one typed into it
+
+const prompt = $('.prompt');
+if (prompt) {
+    const input = $('input', prompt);
+    const button = $('button', prompt);
+    const wide = (text) => [...text].reduce((n, c) => n + (c.codePointAt(0) >= 0x2e80 ? 2 : 1), 0);
+    const fit = () => { input.style.width = `${Math.max(wide(input.value), wide(input.placeholder)) + 1}ch`; };
+    const line = () => `${$('span', prompt).textContent} ${input.value.trim() || input.placeholder}.`;
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(line());
+            button.textContent = words.copied;
+        } catch {
+            const scratch = Object.assign(document.createElement('textarea'), { value: line() });
+            document.body.append(scratch);
+            scratch.select();
+            button.textContent = document.execCommand('copy') ? words.copied : words.selected;
+            scratch.remove();
+        }
+        button.classList.add('done');
+        setTimeout(() => { button.textContent = words.copy; button.classList.remove('done'); }, 1600);
+    };
+    button.textContent = words.copy;
+    button.setAttribute('aria-label', words.promptLabel);
+    button.addEventListener('click', copy);
+    input.addEventListener('input', fit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') button.click(); });
+    fit();
 }
 
 // a platform at a time
@@ -207,10 +238,13 @@ async function live() {
 
     const later = window.requestIdleCallback ?? ((run) => setTimeout(run, 300));
     later(() => {
-        // close up: larger than the scene makes them
+        // close up: one animal alone, larger than the scene makes it
         const closer = { crab: { crabSize: 0.5 }, jellyfish: { jellySize: 0.9 } };
+        const alone = { crab: 'crab', jellyfish: 'jelly' };
         for (const canvas of $$('canvas[data-tank]')) {
-            const tank = new Tank(canvas, engine, { kind: canvas.dataset.tank, options: closer[canvas.dataset.tank] });
+            const options = { ...closer[canvas.dataset.tank] };
+            for (const s of engine.species) options[s.key] = s.key === alone[canvas.dataset.tank] ? 1 : 0;
+            const tank = new Tank(canvas, engine, { kind: canvas.dataset.tank, options });
             if (calm) settle(tank);
             clock.add(tank);
         }
@@ -268,10 +302,41 @@ function options(stage, clock, settle) {
     };
     const changed = () => { if (clock.paused) stage.frame(1 / 30); };
 
+    // a group for every species the page has none for, in the words the species gives; the page's own are translated
+    const make = (tag, attrs = {}, ...children) => {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        e.append(...children);
+        return e;
+    };
+    const row = (title, input) => make('label', { class: 'row' }, make('span', { class: 'name' }, title), input,
+                                       ...(input.tagName === 'INPUT' ? [make('output')] : []));
+    const range = (key, min, max, step, percent) =>
+        make('input', { type: 'range', 'data-option': key, min, max, step, ...(percent ? { 'data-percent': '' } : {}) });
+    const before = scenery.closest('fieldset');
+    for (const s of stage.species) {
+        const count = $(`[data-option="${s.count}"]`, panel);
+        if (count) { count.max = s.most; continue; }
+        if ($(`fieldset[data-group="${s.key}"]`, panel)) continue;
+        const group = make('fieldset', { 'data-group': s.key },
+            make('legend', {}, make('label', {}, make('input', { type: 'checkbox', 'data-flag': s.key }), ` ${s.title}`)),
+            row('How many', range(s.count, 1, s.most, 1, false)));
+        for (const r of s.rows) {
+            if (r.items) {
+                group.append(row(r.title, make('select', { 'data-option': r.key },
+                    ...r.items.map((item, i) => make('option', { value: i }, item)))));
+            } else {
+                group.append(row(r.title, range(r.key, r.min, r.max, Math.max(r.step, 0.01), r.percent)));
+            }
+        }
+        panel.insertBefore(group, before);
+    }
+    const walks = new Set(stage.species.filter((s) => s.walks).map((s) => s.key));
+
     function sync() {
         for (const flag of $$('[data-flag]', panel)) {
             const group = flag.closest('fieldset');
-            const none = flag.dataset.flag === 'crab' && stage.kind === 'forest';
+            const none = walks.has(flag.dataset.flag) && stage.kind === 'forest';
             flag.checked = !none && stage.get(flag.dataset.flag) !== 0;
             flag.disabled = none;
             group.disabled = !flag.checked;
