@@ -168,6 +168,17 @@
     </div>
   </div>
 
+  <div class="portrait reveal">
+    <figure class="glass">
+      <canvas data-tank="manta" aria-label="開けた水中を飛ぶように泳ぐ、文字で描かれたマンタのクローズアップ"></canvas>
+      <figcaption>ライブ · マンタのクローズアップ</figcaption>
+    </figure>
+    <div class="about">
+      <h3>マンタ</h3>
+      <p>ゆっくりとした羽ばたきで飛ぶように泳ぎ、決して止まりません。マンタは泳ぐことで呼吸しているからです。朝はイソギンチャクの上でほとんど動かずに漂って体を掃除してもらい、時間がたつにつれて口の両脇の頭鰭をひしゃくのように広げ、餌を食べながら後ろ向きに宙返りします。</p>
+    </div>
+  </div>
+
   <ul class="facts">
     <li class="reveal">
       <h3>3 つのシーン</h3>
@@ -250,6 +261,18 @@
           <input type="range" data-option="arms" data-percent min="-0.9" max="2" step="0.05"><output></output></label>
         <label class="row"><span class="name">重さ</span>
           <input type="range" data-option="weight" data-percent min="-0.8" max="1" step="0.05"><output></output></label>
+      </fieldset>
+
+      <fieldset data-group="manta">
+        <legend><label><input type="checkbox" data-flag="manta"> マンタ</label></legend>
+        <label class="row"><span class="name">数</span>
+          <input type="range" data-option="mantaCount" min="1" max="2" step="1"><output></output></label>
+        <label class="row"><span class="name">ペース</span>
+          <input type="range" data-option="mantaPace" data-percent min="-0.5" max="1" step="0.05"><output></output></label>
+        <label class="row"><span class="name">宙返り</span>
+          <input type="range" data-option="mantaLoops" data-percent min="-1" max="2" step="0.05"><output></output></label>
+        <label class="row"><span class="name">体色</span>
+          <select data-option="mantaColour"><option value="0">黒</option><option value="1">肩に白い模様</option></select></label>
       </fieldset>
 
       <fieldset>
@@ -407,8 +430,7 @@ linux/omarchy/build-plugin "$HOME/.local/bin/ascii-reef" random</code></pre></di
         <div class="code"><pre><code>omarchy plugin disable ascii-reef.idle</code></pre></div>
         <p>続いて、スクリーンセーバー本体を削除します：</p>
         <div class="code"><pre><code>curl -fsSL https://github.com/a0s/ascii-reef/releases/latest/download/install-linux.sh | sh -s -- --uninstall</code></pre></div>
-        <p class="fine">プラグインのフォルダは <code>~/.config/omarchy/plugins/ascii-reef.idle</code> です。取り除く方法は
-          <a href="https://github.com/a0s/ascii-reef/blob/main/linux/omarchy/README.md#revert">ガイド</a>にあります。設定は <code>~/.config/ascii-reef</code> に残ります。</p>
+        <p class="fine">プラグインのフォルダは <code>~/.config/omarchy/plugins/ascii-reef.idle</code> です。取り除く方法は<a href="https://github.com/a0s/ascii-reef/blob/main/linux/omarchy/README.md#revert">ガイド</a>にあります。設定は <code>~/.config/ascii-reef</code> に残ります。</p>
       </div>
     </div>
   </div>
@@ -495,7 +517,7 @@ sudo make install</code></pre></div>
       <a href="https://www.reddit.com/r/ClaudeCode/comments/1yc1qs6/built_a_macos_screen_saver_in_ascii_with_claude/">制作の経緯</a>
     </nav>
   </div>
-  <p class="fine">MIT ライセンス。Claude Code で制作しました。見た目は @ascii.lab が投稿した ASCII 水族館の動画を参考にしています。コードと音楽はすべて一から書いたものです。</p>
+  <p class="fine">MIT ライセンス。Claude Code で制作しました。見た目は @ascii.lab が投稿した ASCII アクアリウムの動画を参考にしています。コードと音楽はすべて一から書いたものです。</p>
 </footer>
 
 </body>
